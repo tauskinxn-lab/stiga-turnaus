@@ -36,8 +36,8 @@ footer{text-align:center;color:#7a8494;font-size:.8rem;padding:10px}
 <body><div class="wrap">
 <header><h1>🏒 Stiga-pöytälätkäturnaus</h1><p>Kirjaa maalit – sarjataulukot ja playoff-parit päivittyvät automaattisesti kaikille.</p><div id="status">Yhdistetään palvelimeen…</div></header>
 <div class="grid">
-<section class="card"><h2>🟢 A-lohko – ottelut</h2><p class="sub">Kaikki kaikkia vastaan · voitosta 3 pistettä</p><div id="matchesA"></div></section>
-<section class="card"><h2>🔵 B-lohko – ottelut</h2><p class="sub">Kaikki kaikkia vastaan · voitosta 3 pistettä</p><div id="matchesB"></div></section>
+<section class="card"><h2>🟢 A-lohko – ottelut</h2><p class="sub">Kaikki kaikkia vastaan · voitto 2 p, tasapeli 1 p</p><div id="matchesA"></div></section>
+<section class="card"><h2>🔵 B-lohko – ottelut</h2><p class="sub">Kaikki kaikkia vastaan · voitto 2 p, tasapeli 1 p</p><div id="matchesB"></div></section>
 </div>
 <div class="grid">
 <section class="card"><h2>🟢 A-lohkon sarjataulukko</h2><div id="tableA"></div></section>
@@ -46,7 +46,7 @@ footer{text-align:center;color:#7a8494;font-size:.8rem;padding:10px}
 <section class="card"><h2>🏆 Playoffit</h2><p class="sub">Lohkojen kaksi parasta välieriin: A1–B2 ja B1–A2.</p>
 <div id="playoffs"></div><div id="champion"></div>
 </section>
-<section class="card"><h2>Turnauksen säännöt</h2><p class="note">Voitto = 3 pistettä, tappio = 0 pistettä. Tasapisteissä sijoituksen ratkaisee ensin maaliero ja sen jälkeen tehdyt maalit. Jos nämäkin ovat samat, ratkaiskaa sijoitus keskinäisellä ottelulla tai tarvittaessa uusintaottelulla. Playoff-otteluissa tasatilanne ratkaistaan jatkoajalla tai uusintaottelulla.</p>
+<section class="card"><h2>Turnauksen säännöt</h2><p class="note">Voitto = 2 pistettä, tasapeli = 1 piste, tappio = 0 pistettä. Tasapisteissä sijoituksen ratkaisee ensin maaliero ja sen jälkeen tehdyt maalit. Jos nämäkin ovat samat, ratkaiskaa sijoitus keskinäisellä ottelulla tai tarvittaessa uusintaottelulla. Playoff-otteluissa tasatilanne ratkaistaan jatkoajalla tai uusintaottelulla.</p>
 <div class="actions"><button class="secondary" id="copyBtn">Kopioi tulokset (JSON)</button><span id="msg" aria-live="polite"></span></div>
 </section>
 <footer id="foot">Tulokset tallentuvat palvelimelle ja näkyvät kaikille sivun avanneille.</footer>
@@ -92,7 +92,7 @@ function standings(group){
  pairings.forEach((p,i)=>{
   const s=scores[key(group,i)];if(!valid(s))return;
   const a=rows[p[0]],b=rows[p[1]],x=+s[0],y=+s[1];a.played++;b.played++;a.gf+=x;a.ga+=y;b.gf+=y;b.ga+=x;
-  if(x>y){a.w++;a.pts+=3}else if(y>x){b.w++;b.pts+=3}
+  if(x>y){a.w++;a.pts+=2}else if(y>x){b.w++;b.pts+=2}else{a.pts+=1;b.pts+=1}
  });
  return rows.sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.name.localeCompare(b.name,"fi"));
 }
