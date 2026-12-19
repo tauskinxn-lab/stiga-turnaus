@@ -43,7 +43,7 @@ footer{text-align:center;color:#7a8494;font-size:.8rem;padding:10px}
 <section class="card"><h2>🟢 A-lohkon sarjataulukko</h2><div id="tableA"></div></section>
 <section class="card"><h2>🔵 B-lohkon sarjataulukko</h2><div id="tableB"></div></section>
 </div>
-<section class="card"><h2>🏆 Playoffit</h2><p class="sub">Lohkojen kaksi parasta välieriin: A1–B2 ja B1–A2.</p>
+<section class="card"><h2>🏆 Playoffit</h2><p class="sub">Lohkojen kaksi parasta välieriin: A1–B2 ja B1–A2. Lohkojen jumbot pelaavat jumbo-ottelun.</p>
 <div id="playoffs"></div><div id="champion"></div>
 </section>
 <section class="card"><h2>Turnauksen säännöt</h2><p class="note">Voitto = 2 pistettä, tasapeli = 1 piste, tappio = 0 pistettä. Tasapisteissä sijoituksen ratkaisee ensin maaliero ja sen jälkeen tehdyt maalit. Jos nämäkin ovat samat, ratkaiskaa sijoitus keskinäisellä ottelulla tai tarvittaessa uusintaottelulla. Playoff-otteluissa tasatilanne ratkaistaan jatkoajalla tai uusintaottelulla.</p>
@@ -82,7 +82,7 @@ for(const g of ["A","B"]){
  const n=groups[g];
  $("matches"+g).innerHTML=pairings.map((p,i)=>matchRow(key(g,i),n[p[0]],n[p[1]],`${n[p[0]]} – ${n[p[1]]}`)).join("");
 }
-const poLabels=["Välierä 1 · A1 – B2","Välierä 2 · B1 – A2","Pronssiottelu","Finaali"];
+const poLabels=["Välierä 1 · A1 – B2","Välierä 2 · B1 – A2","Pronssiottelu","Finaali","🐘 Jumbo-ottelu · A4 – B4"];
 $("playoffs").innerHTML=poLabels.map((l,i)=>`<h3>${esc(l)}</h3>`+matchRow(key("PO",i),"","",l)).join("");
 
 /* ---------- logic ---------- */
@@ -113,7 +113,7 @@ function render(){
  const A=standings("A"),B=standings("B");
  const s1a=A[0].name,s1b=B[1].name,s2a=B[0].name,s2b=A[1].name;
  const w1=winner(0,s1a,s1b),w2=winner(1,s2a,s2b),l1=winner(0,s1b,s1a),l2=winner(1,s2b,s2a);
- const names=[[s1a,s1b],[s2a,s2b],[l1||"Välierän häviäjä",l2||"Välierän häviäjä"],[w1||"Välierän voittaja",w2||"Välierän voittaja"]];
+ const names=[[s1a,s1b],[s2a,s2b],[l1||"Välierän häviäjä",l2||"Välierän häviäjä"],[w1||"Välierän voittaja",w2||"Välierän voittaja"],[A[3].name,B[3].name]];
  names.forEach((n,i)=>{$("t_PO_"+i+"_0").textContent=n[0];$("t_PO_"+i+"_1").textContent=n[1]});
  const champ=winner(3,w1||"",w2||"");
  $("champion").innerHTML=champ?`<p class="champ">🏆 Turnauksen voittaja: ${esc(champ)}</p>`:"";
