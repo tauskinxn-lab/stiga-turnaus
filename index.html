@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stiga-pöytälätkäturnaus</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#172033;background:#f3f5f8}
+*{box-sizing:border-box}body{margin:0;padding:20px}.wrap{max-width:1050px;margin:auto}
+header{background:#172b4d;color:white;padding:24px;border-radius:18px;margin-bottom:18px}
+h1{margin:0 0 6px;font-size:clamp(1.6rem,4vw,2.2rem)}header p{margin:0;color:#dbe5f5}
+#status{margin-top:10px;font-size:.88rem;color:#dbe5f5}#status.warn{color:#ffd58a}#status.err{color:#ffb3b3}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.card{background:white;border:1px solid #e0e5ec;border-radius:16px;padding:17px;margin-bottom:16px;box-shadow:0 3px 12px #1720330a}
+h2{font-size:1.25rem;margin:0 0 12px}.sub{color:#5d6879;font-size:.92rem;margin:-5px 0 12px}
+h3{font-size:1rem;margin:14px 0 5px}
+.match{display:grid;grid-template-columns:minmax(0,1fr) 48px 12px 48px minmax(0,1fr);gap:6px;align-items:center;padding:9px 0;border-top:1px solid #edf0f4}
+.match:first-of-type{border-top:0}.team{font-weight:600;font-size:.94rem}.team:last-child{text-align:right}
+input[type=number]{width:48px;padding:8px 3px;border:1px solid #cbd3df;border-radius:8px;text-align:center;font-size:16px;background:white;color:#172033}
+input:disabled{background:#f0f2f5;color:#99a2b0}
+input::-webkit-inner-spin-button{opacity:1}.dash{text-align:center;color:#8490a2}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:9px 6px;text-align:center;border-bottom:1px solid #edf0f4}th{color:#687386;font-weight:600}td:first-child,th:first-child{text-align:left}
+.rank{font-weight:700}.qual{color:#087a52}
+.note{font-size:.9rem;color:#596579;line-height:1.5}
+button{border:0;border-radius:10px;padding:10px 14px;background:#1f5fbf;color:white;font-weight:650;cursor:pointer;margin:4px 6px 4px 0;min-height:44px;font-size:.95rem}
+button.secondary{background:#e8edf5;color:#26364d}button.danger{background:#fff0f0;color:#a52a2a}button.dangerSolid{background:#c0392b}
+.actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.champ{font-size:1.25rem;font-weight:750;color:#946200}
+#confirmBox{display:none;background:#fff7f7;border:1px solid #f1c9c9;border-radius:12px;padding:12px;margin-top:8px}
+#confirmBox.show{display:block}
+#msg{font-size:.88rem;color:#087a52;margin-left:6px}
+footer{text-align:center;color:#7a8494;font-size:.8rem;padding:10px}
+@media(max-width:420px){body{padding:10px}.card{padding:12px}.match{grid-template-columns:minmax(0,1fr) 42px 10px 42px minmax(0,1fr);gap:3px}.team{font-size:.83rem}input[type=number]{width:42px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body><div class="wrap">
+<header><h1>🏒 Stiga-pöytälätkäturnaus</h1><p>Kirjaa maalit – sarjataulukot ja playoff-parit päivittyvät automaattisesti kaikille.</p><div id="status">Yhdistetään palvelimeen…</div></header>
+<div class="grid">
+<section class="card"><h2>🟢 A-lohko – ottelut</h2><p class="sub">Kaikki kaikkia vastaan · voitosta 3 pistettä</p><div id="matchesA"></div></section>
+<section class="card"><h2>🔵 B-lohko – ottelut</h2><p class="sub">Kaikki kaikkia vastaan · voitosta 3 pistettä</p><div id="matchesB"></div></section>
+</div>
+<div class="grid">
+<section class="card"><h2>🟢 A-lohkon sarjataulukko</h2><div id="tableA"></div></section>
+<section class="card"><h2>🔵 B-lohkon sarjataulukko</h2><div id="tableB"></div></section>
+</div>
+<section class="card"><h2>🏆 Playoffit</h2><p class="sub">Lohkojen kaksi parasta välieriin: A1–B2 ja B1–A2.</p>
+<div id="playoffs"></div><div id="champion"></div>
+</section>
+<section class="card"><h2>Turnauksen säännöt</h2><p class="note">Voitto = 3 pistettä, tappio = 0 pistettä. Tasapisteissä sijoituksen ratkaisee ensin maaliero ja sen jälkeen tehdyt maalit. Jos nämäkin ovat samat, ratkaiskaa sijoitus keskinäisellä ottelulla tai tarvittaessa uusintaottelulla. Playoff-otteluissa tasatilanne ratkaistaan jatkoajalla tai uusintaottelulla.</p>
+<div class="actions"><button class="secondary" id="copyBtn">Kopioi tulokset (JSON)</button><button class="danger" id="resetBtn">Tyhjennä kaikki tulokset</button><span id="msg" aria-live="polite"></span></div>
+<div id="confirmBox"><p class="note" style="margin-top:0">Tyhjennetäänkö kaikki ottelutulokset kaikilta? Tätä ei voi perua.</p><button class="dangerSolid" id="confirmYes">Kyllä, tyhjennä</button><button class="secondary" id="confirmNo">Peruuta</button></div>
+</section>
+<footer id="foot">Tulokset tallentuvat palvelimelle ja näkyvät kaikille sivun avanneille.</footer>
+</div>
+<script type="module">
+{
+const groups={
+ A:["Tauno","Henkka","Olli","Sarbe"],
+ B:["Antti","Muge","Samuli","Häne"]
+};
+const pairings=[[0,1],[2,3],[0,2],[1,3],[0,3],[1,2]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const key=(stage,i)=>stage+"_"+i;
+
+let scores={};        // shown scores
+let server={};        // last scores confirmed by the server
+let db=null, mode="connecting", FB=null;
+
+function loadLocal(){try{return JSON.parse(localStorage.getItem("stigaScores")||"{}")}catch(e){return {}}}
+function saveLocal(){try{localStorage.setItem("stigaScores",JSON.stringify(scores))}catch(e){}}
+function setStatus(text,cls){const s=$("status");s.textContent=text;s.className=cls||""}
+
+/* ---------- build inputs once ---------- */
+function matchRow(k,a,b,label){
+ return `<div class="match"><span class="team" id="t_${k}_0">${esc(a)}</span>
+ <input id="in_${k}_0" data-k="${k}" data-side="0" type="number" min="0" step="1" inputmode="numeric" disabled aria-label="${esc(label)}: ensimmäisen pelaajan maalit">
+ <span class="dash">–</span>
+ <input id="in_${k}_1" data-k="${k}" data-side="1" type="number" min="0" step="1" inputmode="numeric" disabled aria-label="${esc(label)}: toisen pelaajan maalit">
+ <span class="team" id="t_${k}_1">${esc(b)}</span></div>`;
+}
+for(const g of ["A","B"]){
+ const n=groups[g];
+ $("matches"+g).innerHTML=pairings.map((p,i)=>matchRow(key(g,i),n[p[0]],n[p[1]],`${n[p[0]]} – ${n[p[1]]}`)).join("");
+}
+const poLabels=["Välierä 1 · A1 – B2","Välierä 2 · B1 – A2","Pronssiottelu","Finaali"];
+$("playoffs").innerHTML=poLabels.map((l,i)=>`<h3>${esc(l)}</h3>`+matchRow(key("PO",i),"","",l)).join("");
+
+/* ---------- logic ---------- */
+function valid(s){return s&&s[0]!==""&&s[1]!==""&&Number.isFinite(+s[0])&&Number.isFinite(+s[1])}
+function standings(group){
+ const names=groups[group], rows=names.map((name,i)=>({name,i,played:0,w:0,gf:0,ga:0,pts:0}));
+ pairings.forEach((p,i)=>{
+  const s=scores[key(group,i)];if(!valid(s))return;
+  const a=rows[p[0]],b=rows[p[1]],x=+s[0],y=+s[1];a.played++;b.played++;a.gf+=x;a.ga+=y;b.gf+=y;b.ga+=x;
+  if(x>y){a.w++;a.pts+=3}else if(y>x){b.w++;b.pts+=3}
+ });
+ return rows.sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.name.localeCompare(b.name,"fi"));
+}
+function table(group){
+ const rows=standings(group);
+ return `<table><thead><tr><th># / Pelaaja</th><th>O</th><th>V</th><th>TM</th><th>PM</th><th>ME</th><th>P</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td class="rank ${i<2?'qual':''}">${i+1}. ${esc(r.name)} ${i<2?'✓':''}</td><td>${r.played}</td><td>${r.w}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gf-r.ga}</td><td><b>${r.pts}</b></td></tr>`).join("")}</tbody></table><p class="note">O = ottelut, V = voitot, TM = tehdyt maalit, PM = päästetyt maalit, ME = maaliero, P = pisteet.</p>`;
+}
+function winner(id,a,b){
+ const s=scores[key("PO",id)];if(!valid(s)||+s[0]===+s[1])return null;return +s[0]>+s[1]?a:b;
+}
+function render(){
+ for(const inp of document.querySelectorAll("input[data-k]")){
+  if(inp===document.activeElement)continue;
+  const s=scores[inp.dataset.k]||["",""];
+  inp.value=s[+inp.dataset.side]??"";
+ }
+ $("tableA").innerHTML=table("A");$("tableB").innerHTML=table("B");
+ const A=standings("A"),B=standings("B");
+ const s1a=A[0].name,s1b=B[1].name,s2a=B[0].name,s2b=A[1].name;
+ const w1=winner(0,s1a,s1b),w2=winner(1,s2a,s2b),l1=winner(0,s1b,s1a),l2=winner(1,s2b,s2a);
+ const names=[[s1a,s1b],[s2a,s2b],[l1||"Välierän häviäjä",l2||"Välierän häviäjä"],[w1||"Välierän voittaja",w2||"Välierän voittaja"]];
+ names.forEach((n,i)=>{$("t_PO_"+i+"_0").textContent=n[0];$("t_PO_"+i+"_1").textContent=n[1]});
+ const champ=winner(3,w1||"",w2||"");
+ $("champion").innerHTML=champ?`<p class="champ">🏆 Turnauksen voittaja: ${esc(champ)}</p>`:"";
+}
+function enableInputs(){for(const i of document.querySelectorAll("input[data-k]"))i.disabled=false}
+
+async function persist(k){
+ const s=scores[k];
+ if(mode!=="server"){saveLocal();return}
+ try{
+  const r=FB.ref(db,"stiga/scores/"+k);
+  if(!s||(s[0]===""&&s[1]===""))await FB.remove(r);
+  else await FB.set(r,{s,t:Date.now()});
+ }catch(e){
+  setStatus("⚠️ Tulosta ei voitu tallentaa palvelimelle. Yritä uudelleen.","err");
+  scores=JSON.parse(JSON.stringify(server));render();
+ }
+}
+function setScore(k,side,value){
+ const s=(scores[k]||["",""]).slice();
+ s[side]=value===""?"":String(Math.max(0,Math.floor(Number(value))||0));
+ scores[k]=s;render();persist(k);
+}
+document.addEventListener("change",e=>{
+ const t=e.target;if(!t.dataset||!t.dataset.k)return;
+ setScore(t.dataset.k,+t.dataset.side,t.value);
+});
+document.addEventListener("focusout",e=>{if(e.target.dataset&&e.target.dataset.k)setTimeout(render,0)});
+
+/* ---------- buttons ---------- */
+$("resetBtn").addEventListener("click",()=>$("confirmBox").classList.add("show"));
+$("confirmNo").addEventListener("click",()=>$("confirmBox").classList.remove("show"));
+$("confirmYes").addEventListener("click",async()=>{
+ $("confirmBox").classList.remove("show");
+ const keys=Object.keys(scores);scores={};render();
+ if(mode==="server"){try{await FB.remove(FB.ref(db,"stiga/scores"))}catch(e){setStatus("⚠️ Tyhjennys epäonnistui.","err");scores=JSON.parse(JSON.stringify(server));render();return}}
+ else saveLocal();
+});
+$("copyBtn").addEventListener("click",async()=>{
+ try{await navigator.clipboard.writeText(JSON.stringify({groups,scores},null,2));$("msg").textContent="Kopioitu leikepöydälle ✓"}
+ catch(e){$("msg").textContent="Kopiointi ei onnistunut"}
+ setTimeout(()=>$("msg").textContent="",3000);
+});
+
+/* ---------- connect ---------- */
+function goLocal(){
+ if(mode!=="connecting")return;
+ mode="local";scores=loadLocal();render();enableInputs();
+ setStatus("⚠️ Palvelimeen ei saatu yhteyttä – tulokset tallentuvat vain tälle laitteelle.","warn");
+ $("foot").textContent="Tulokset tallentuvat tämän selaimen muistiin tällä laitteella.";
+}
+const timer=setTimeout(goLocal,10000);
+render();
+const V="10.14.1";
+Promise.all([import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`)]).then(([app,dbm])=>{
+ FB=dbm;
+ const a=app.initializeApp({databaseURL:"https://stiga2026-68b06-default-rtdb.firebaseio.com"});
+ db=dbm.getDatabase(a);
+ dbm.onValue(dbm.ref(db,"stiga/scores"),snap=>{
+  clearTimeout(timer);
+  const n={},v=snap.val()||{};
+  for(const k of Object.keys(v)){const s=v[k]&&v[k].s;if(Array.isArray(s))n[k]=[String(s[0]??""),String(s[1]??"")]}
+  server=n;scores=JSON.parse(JSON.stringify(n));
+  if(mode!=="server"){mode="server";enableInputs();$("foot").textContent="Tulokset tallentuvat palvelimelle ja näkyvät kaikille sivun avanneille."}
+  setStatus("🟢 Yhdistetty – tulokset päivittyvät reaaliajassa kaikille.");
+  render();
+ },()=>{clearTimeout(timer);goLocal()});
+ dbm.onValue(dbm.ref(db,".info/connected"),c=>{if(mode==="server")setStatus(c.val()?"🟢 Yhdistetty – tulokset päivittyvät reaaliajassa kaikille.":"🟠 Yhteys katkesi – muutokset tallentuvat kun yhteys palaa.",c.val()?"":"warn")});
+}).catch(()=>{clearTimeout(timer);goLocal()});
+}
+</script></body></html>
