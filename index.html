@@ -47,8 +47,7 @@ footer{text-align:center;color:#7a8494;font-size:.8rem;padding:10px}
 <div id="playoffs"></div><div id="champion"></div>
 </section>
 <section class="card"><h2>Turnauksen säännöt</h2><p class="note">Voitto = 3 pistettä, tappio = 0 pistettä. Tasapisteissä sijoituksen ratkaisee ensin maaliero ja sen jälkeen tehdyt maalit. Jos nämäkin ovat samat, ratkaiskaa sijoitus keskinäisellä ottelulla tai tarvittaessa uusintaottelulla. Playoff-otteluissa tasatilanne ratkaistaan jatkoajalla tai uusintaottelulla.</p>
-<div class="actions"><button class="secondary" id="copyBtn">Kopioi tulokset (JSON)</button><button class="danger" id="resetBtn">Tyhjennä kaikki tulokset</button><span id="msg" aria-live="polite"></span></div>
-<div id="confirmBox"><p class="note" style="margin-top:0">Tyhjennetäänkö kaikki ottelutulokset kaikilta? Tätä ei voi perua.</p><button class="dangerSolid" id="confirmYes">Kyllä, tyhjennä</button><button class="secondary" id="confirmNo">Peruuta</button></div>
+<div class="actions"><button class="secondary" id="copyBtn">Kopioi tulokset (JSON)</button><span id="msg" aria-live="polite"></span></div>
 </section>
 <footer id="foot">Tulokset tallentuvat palvelimelle ja näkyvät kaikille sivun avanneille.</footer>
 </div>
@@ -145,14 +144,6 @@ document.addEventListener("change",e=>{
 document.addEventListener("focusout",e=>{if(e.target.dataset&&e.target.dataset.k)setTimeout(render,0)});
 
 /* ---------- buttons ---------- */
-$("resetBtn").addEventListener("click",()=>$("confirmBox").classList.add("show"));
-$("confirmNo").addEventListener("click",()=>$("confirmBox").classList.remove("show"));
-$("confirmYes").addEventListener("click",async()=>{
- $("confirmBox").classList.remove("show");
- const keys=Object.keys(scores);scores={};render();
- if(mode==="server"){try{await FB.remove(FB.ref(db,"stiga/scores"))}catch(e){setStatus("⚠️ Tyhjennys epäonnistui.","err");scores=JSON.parse(JSON.stringify(server));render();return}}
- else saveLocal();
-});
 $("copyBtn").addEventListener("click",async()=>{
  try{await navigator.clipboard.writeText(JSON.stringify({groups,scores},null,2));$("msg").textContent="Kopioitu leikepöydälle ✓"}
  catch(e){$("msg").textContent="Kopiointi ei onnistunut"}
