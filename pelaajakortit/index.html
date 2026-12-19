@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stiga-turnaus 2026 – pelaajakortit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9f1f7,#0b1726);--card:light-dark(#ffffff,#132238);--ink:light-dark(#0f1e33,#e8f0f8);--mut:light-dark(#566a82,#9fb2c8);--navy:#14305a;--red:#d6273a;--gold:#c99a1c;--line:light-dark(#d5e0ea,#253852)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+header{background:var(--navy);color:#fff;padding:18px 16px 54px;text-align:center}
+header h1{margin:0;font-size:clamp(30px,7vw,44px);line-height:1.05;font-weight:800;letter-spacing:.5px}
+header p{margin:6px 0 0;color:#b9cbe2;font-size:15px}
+.deck{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding:0 max(16px,calc(50% - 210px)) 8px;margin-top:-40px;scrollbar-width:none;scroll-behavior:smooth}
+.deck::-webkit-scrollbar{display:none}
+.card{flex:0 0 min(420px,calc(100vw - 32px));scroll-snap-align:center;background:var(--card);border-radius:22px;overflow:hidden;box-shadow:0 10px 30px #0b1a3022;border:1px solid var(--line)}
+.top{position:relative;padding:20px 20px 16px;color:#fff;background:var(--navy)}
+.top.gold{background:#7a5a00}.top.silver{background:#4d5b6c}.top.bronze{background:#7a3f1d}.top.jumbo{background:#3b2a5c}
+.num{position:absolute;right:16px;top:6px;font:800 72px/1 "Barlow Condensed",sans-serif;opacity:.18}
+.badge{display:inline-block;background:#ffffff26;border-radius:99px;padding:3px 12px;font-size:13px;font-weight:600}
+.name{margin:10px 0 0;font-size:44px;line-height:1;font-weight:800}
+.sub{margin:4px 0 0;color:#dbe6f3;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line)}
+.stats div{background:var(--card);padding:12px 8px;text-align:center}
+.big{font-size:32px;font-weight:800;line-height:1}
+.lab{font-size:13px;color:var(--mut)}
+.sec{padding:14px 18px}
+.sec h2{margin:0 0 8px;font-size:18px;font-weight:600;color:var(--mut)}
+.wdl{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line)}
+.wdl i{display:block}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-top:6px}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.gbar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.2em;align-items:center;gap:8px;font-size:14px;margin:6px 0}
+.gbar span:last-child{text-align:right;font-weight:600}
+.track{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.track i{display:block;height:100%;border-radius:5px}
+.m{display:grid;grid-template-columns:minmax(0,1fr) auto 2em;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.m:first-of-type{border-top:0}
+.m small{display:block;color:var(--mut);font-size:13px}
+.score{font:800 20px/1 "Barlow Condensed",sans-serif}
+.res{width:2em;height:2em;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px;color:#fff}
+.W{background:#1f8a4c}.D{background:#8a94a3}.L{background:var(--red)}
+nav{display:flex;align-items:center;justify-content:center;gap:14px;padding:14px 16px 28px}
+nav button{width:44px;height:44px;border-radius:50%;border:0;background:var(--navy);color:#fff;font-size:22px;cursor:pointer}
+nav button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.dots{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
+.dots button{width:12px;height:12px;padding:0;border-radius:50%;background:var(--mut);opacity:.35;border:0}
+.dots button[aria-current=true]{opacity:1;background:var(--red);width:26px;border-radius:6px}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 24px}
+</style>
+</head>
+<body>
+<header><h1>Stiga-turnaus 2026</h1><p>Pyyhkäise pelaajasta toiseen · 19.12.2026</p></header>
+<div class="deck" id="deck" tabindex="0" aria-label="Pelaajakortit, pyyhkäise sivulle"></div>
+<nav><button id="prev" aria-label="Edellinen pelaaja">‹</button><div class="dots" id="dots"></div><button id="next" aria-label="Seuraava pelaaja">›</button></nav>
+<footer>Tilastot kaikista 17 ottelusta: lohkopelit ja playoffit. Pisteet: voitto 2, tasapeli 1.</footer>
+<script>
+{
+const M=[
+["A-lohko","Tauno",0,3,"Henkka"],["A-lohko","Olli",3,2,"Sarbe"],["A-lohko","Tauno",1,0,"Olli"],["A-lohko","Henkka",4,2,"Sarbe"],["A-lohko","Tauno",3,1,"Sarbe"],["A-lohko","Henkka",5,1,"Olli"],
+["B-lohko","Antti",1,0,"Muge"],["B-lohko","Samuli",3,2,"Häne"],["B-lohko","Antti",0,2,"Samuli"],["B-lohko","Muge",2,6,"Häne"],["B-lohko","Antti",1,1,"Häne"],["B-lohko","Muge",1,4,"Samuli"],
+["Välierä","Henkka",2,1,"Häne"],["Välierä","Samuli",1,2,"Tauno"],["Pronssiottelu","Häne",0,1,"Samuli"],["Finaali","Henkka",2,0,"Tauno"],["Jumbo-ottelu","Sarbe",3,1,"Muge"]];
+const P=[
+["Henkka","A","A1","Mestari","gold",1],["Tauno","A","A2","Hopea","silver",2],["Samuli","B","B1","Pronssi","bronze",3],["Häne","B","B2","4. sija","",4],
+["Olli","A","A3","Lohkovaihe","",5],["Antti","B","B3","Lohkovaihe","",6],["Sarbe","A","A4","Jumbo-ottelun voittaja","jumbo",7],["Muge","B","B4","Jumbo-ottelun häviäjä","jumbo",8]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const maxG=16,maxA=14;
+const cards=P.map(([n,g,gp,place,cls,rank])=>{
+const games=M.filter(m=>m[1]===n||m[4]===n).map(([st,a,x,y,b])=>{const me=a===n;const f=me?x:y,c=me?y:x;return{st,opp:me?b:a,f,c,r:f>c?"W":f<c?"L":"D"}});
+const w=games.filter(m=>m.r==="W").length,d=games.filter(m=>m.r==="D").length,l=games.length-w-d;
+const gf=games.reduce((s,m)=>s+m.f,0),ga=games.reduce((s,m)=>s+m.c,0),cs=games.filter(m=>m.c===0).length;
+const diff=gf-ga,pct=v=>v/games.length*100;
+return `<article class="card" aria-label="${esc(n)}"><div class="top ${cls}"><div class="num">${rank}</div><span class="badge">${esc(place)}</span><h2 class="name">${esc(n)}</h2><p class="sub">${g}-lohko · lohkosija ${gp.slice(1)}. · ${games.length} ottelua</p></div><div class="stats"><div><div class="big">${2*w+d}</div><div class="lab">pistettä</div></div><div><div class="big">${diff>0?"+":""}${diff}</div><div class="lab">maaliero</div></div><div><div class="big">${(gf/games.length).toFixed(1)}</div><div class="lab">maalia/ott.</div></div></div><div class="sec"><h2>Voitot · tasapelit · tappiot</h2><div class="wdl" role="img" aria-label="${w} voittoa, ${d} tasapeliä, ${l} tappiota"><i class="W" style="width:${pct(w)}%"></i><i class="D" style="width:${pct(d)}%"></i><i class="L" style="width:${pct(l)}%"></i></div><div class="legend"><span><b class="W"></b>${w} V</span><span><b class="D"></b>${d} T</span><span><b class="L"></b>${l} H</span><span>Nollapelit ${cs}</span></div></div><div class="sec" style="padding-top:0"><h2>Maalit</h2><div class="gbar"><span>Tehdyt</span><div class="track"><i style="width:${gf/maxG*100}%;background:#1f8a4c"></i></div><span>${gf}</span></div><div class="gbar"><span>Päästetyt</span><div class="track"><i style="width:${ga/maxA*100}%;background:var(--red)"></i></div><span>${ga}</span></div></div><div class="sec" style="padding-top:0"><h2>Ottelut</h2>${games.map(m=>`<div class="m"><div>${esc(m.opp)}<small>${esc(m.st)}</small></div><div class="score">${m.f}–${m.c}</div><div class="res ${m.r}">${m.r==="W"?"V":m.r==="L"?"H":"T"}</div></div>`).join("")}</div></article>`});
+const deck=document.getElementById("deck"),dots=document.getElementById("dots");
+deck.innerHTML=cards.join("");
+dots.innerHTML=P.map((p,i)=>`<button aria-label="${esc(p[0])}" data-i="${i}"></button>`).join("");
+const items=[...deck.children],dotEls=[...dots.children];
+let cur=0;
+const go=i=>{i=Math.max(0,Math.min(items.length-1,i));items[i].scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"})};
+const mark=i=>{cur=i;dotEls.forEach((d,k)=>d.setAttribute("aria-current",k===i))};
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.intersectionRatio>.6)mark(items.indexOf(e.target))})},{root:deck,threshold:[.6]});
+items.forEach(c=>io.observe(c));mark(0);
+document.getElementById("prev").addEventListener("click",()=>go(cur-1));
+document.getElementById("next").addEventListener("click",()=>go(cur+1));
+dots.addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(+b.dataset.i)});
+addEventListener("keydown",e=>{if(e.key==="ArrowRight")go(cur+1);if(e.key==="ArrowLeft")go(cur-1)});
+}
+</script>
+</body>
+</html>
