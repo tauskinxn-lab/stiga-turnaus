@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NHL 22 -turnaus</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#172033;background:#f3f5f8}
+*{box-sizing:border-box}body{margin:0;padding:20px}.wrap{max-width:760px;margin:auto}
+header{background:#0b2a4a;color:white;padding:24px;border-radius:18px;margin-bottom:18px}
+h1{margin:0 0 6px;font-size:clamp(1.6rem,4vw,2.2rem)}header p{margin:0;color:#dbe5f5}
+#status{margin-top:10px;font-size:.88rem;color:#dbe5f5}#status.warn{color:#ffd58a}#status.err{color:#ffb3b3}
+.card{background:white;border:1px solid #e0e5ec;border-radius:16px;padding:17px;margin-bottom:16px;box-shadow:0 3px 12px #1720330a}
+h2{font-size:1.25rem;margin:0 0 12px}.sub{color:#5d6879;font-size:.92rem;margin:-5px 0 12px}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.teams div{background:#f3f6fa;border-radius:10px;padding:9px 11px;font-size:.92rem}.teams b{display:block}
+.match{display:grid;grid-template-columns:minmax(0,1fr) 48px 12px 48px minmax(0,1fr);gap:6px;align-items:center;padding:9px 0;border-top:1px solid #edf0f4}
+.match:first-of-type{border-top:0}.team{font-weight:600;font-size:.94rem}.team:last-child{text-align:right}
+.num{font-size:.75rem;color:#8490a2;font-weight:500;display:block}
+input[type=number]{width:48px;padding:8px 3px;border:1px solid #cbd3df;border-radius:8px;text-align:center;font-size:16px;background:white;color:#172033}
+input:disabled{background:#f0f2f5;color:#99a2b0}.dash{text-align:center;color:#8490a2}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:9px 6px;text-align:center;border-bottom:1px solid #edf0f4}th{color:#687386;font-weight:600}td:first-child,th:first-child{text-align:left}
+.rank{font-weight:700}.qual{color:#087a52}
+.note{font-size:.9rem;color:#596579;line-height:1.5}
+button{border:0;border-radius:10px;padding:10px 14px;background:#e8edf5;color:#26364d;font-weight:650;cursor:pointer;min-height:44px;font-size:.95rem}
+.champ{font-size:1.3rem;font-weight:750;color:#946200;margin:12px 0 0}
+#msg{font-size:.88rem;color:#087a52;margin-left:6px}
+footer{text-align:center;color:#7a8494;font-size:.8rem;padding:10px}
+@media(max-width:420px){body{padding:10px}.card{padding:12px}.match{grid-template-columns:minmax(0,1fr) 42px 10px 42px minmax(0,1fr);gap:3px}.team{font-size:.82rem}input[type=number]{width:42px}}
+</style>
+</head>
+<body><div class="wrap">
+<header><h1>🏒 NHL 22 -turnaus</h1><p>2v2 · Kirjaa maalit – sarjataulukko ja finaali päivittyvät kaikille.</p><div id="status">Yhdistetään palvelimeen…</div></header>
+<section class="card"><h2>Joukkueet</h2><div class="teams" id="teams"></div>
+<p class="note">7 pelaajaa, joten Heikki pelaa yksin kahta vastaan.</p></section>
+<section class="card"><h2>Alkusarja</h2><p class="sub">Kaikki kaikkia vastaan, 6 ottelua · voitto 2 p, tasapeli 1 p</p><div id="matches"></div></section>
+<section class="card"><h2>Sarjataulukko</h2><p class="sub">Kaksi parasta finaaliin</p><div id="table"></div></section>
+<section class="card"><h2>🏆 Finaali</h2><p class="sub">Alkusarjan 1. vs 2. · tasatilanne ratkaistaan jatkoajalla</p><div id="final"></div><div id="champion"></div></section>
+<section class="card"><h2>Säännöt</h2><p class="note">Voitto 2 pistettä, tasapeli 1, tappio 0. Tasapisteissä ratkaisee maaliero, sitten tehdyt maalit, sitten keskinäinen ottelu.</p>
+<button id="copyBtn">Kopioi tulokset (JSON)</button><span id="msg" aria-live="polite"></span></section>
+<footer id="foot">Tulokset tallentuvat palvelimelle ja näkyvät kaikille sivun avanneille.</footer>
+</div>
+<script type="module">
+{
+const teams=["Tauno + Juhis","Jaakko + Jere","Janne + Antti","Heikki"];
+const pairings=[[0,1],[2,3],[0,2],[1,3],[0,3],[1,2]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let scores={},server={},db=null,mode="connecting",FB=null;
+const setStatus=(t,c)=>{const s=$("status");s.textContent=t;s.className=c||""};
+const loadLocal=()=>{try{return JSON.parse(localStorage.getItem("nhlScores")||"{}")}catch(e){return {}}};
+const saveLocal=()=>{try{localStorage.setItem("nhlScores",JSON.stringify(scores))}catch(e){}};
+$("teams").innerHTML=teams.map((t,i)=>`<div><b>Joukkue ${i+1}</b>${esc(t)}</div>`).join("");
+function row(k,a,b,label,num){
+return `<div class="match"><span class="team" id="t_${k}_0">${num?`<span class="num">${num}</span>`:""}${esc(a)}</span>
+<input id="in_${k}_0" data-k="${k}" data-side="0" type="number" min="0" inputmode="numeric" disabled aria-label="${esc(label)}: kotijoukkueen maalit">
+<span class="dash">–</span>
+<input id="in_${k}_1" data-k="${k}" data-side="1" type="number" min="0" inputmode="numeric" disabled aria-label="${esc(label)}: vierasjoukkueen maalit">
+<span class="team" id="t_${k}_1">${esc(b)}</span></div>`;
+}
+$("matches").innerHTML=pairings.map((p,i)=>row("G_"+i,teams[p[0]],teams[p[1]],teams[p[0]]+" – "+teams[p[1]],"Ottelu "+(i+1))).join("");
+$("final").innerHTML=row("F","1.","2.","Finaali");
+const valid=s=>s&&s[0]!==""&&s[1]!==""&&Number.isFinite(+s[0])&&Number.isFinite(+s[1]);
+function standings(){
+const rows=teams.map((name,i)=>({name,i,o:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}));
+pairings.forEach((p,i)=>{const s=scores["G_"+i];if(!valid(s))return;
+const a=rows[p[0]],b=rows[p[1]],x=+s[0],y=+s[1];a.o++;b.o++;a.gf+=x;a.ga+=y;b.gf+=y;b.ga+=x;
+if(x>y){a.w++;b.l++;a.pts+=2}else if(y>x){b.w++;a.l++;b.pts+=2}else{a.d++;b.d++;a.pts++;b.pts++}});
+const h2h=(a,b)=>{const i=pairings.findIndex(p=>(p[0]===a.i&&p[1]===b.i)||(p[0]===b.i&&p[1]===a.i));const s=scores["G_"+i];if(!valid(s))return 0;const [x,y]=pairings[i][0]===a.i?[+s[0],+s[1]]:[+s[1],+s[0]];return y-x};
+return rows.sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||h2h(a,b));
+}
+function render(){
+for(const inp of document.querySelectorAll("input[data-k]")){if(inp===document.activeElement)continue;const s=scores[inp.dataset.k]||["",""];inp.value=s[+inp.dataset.side]??""}
+const r=standings(),done=pairings.every((p,i)=>valid(scores["G_"+i]));
+$("table").innerHTML=`<table><thead><tr><th>Joukkue</th><th>O</th><th>V</th><th>T</th><th>H</th><th>Maalit</th><th>P</th></tr></thead><tbody>${r.map((x,i)=>`<tr><td class="rank ${i<2?'qual':''}">${i+1}. ${esc(x.name)} ${i<2?'✓':''}</td><td>${x.o}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td>${x.gf}–${x.ga}</td><td><b>${x.pts}</b></td></tr>`).join("")}</tbody></table><p class="note">O = ottelut, V = voitot, T = tasapelit, H = häviöt, P = pisteet.</p>`;
+const f0=done?r[0].name:"1. "+r[0].name,f1=done?r[1].name:"2. "+r[1].name;
+$("t_F_0").textContent=f0;$("t_F_1").textContent=f1;
+const s=scores.F;let champ="";
+if(done&&valid(s)&&+s[0]!==+s[1])champ=+s[0]>+s[1]?r[0].name:r[1].name;
+$("champion").innerHTML=champ?`<p class="champ">🏆 Mestari: ${esc(champ)}</p>`:(done?"":`<p class="note">Finaaliparit lukitaan, kun kaikki alkusarjan ottelut on pelattu.</p>`);
+}
+const enable=()=>{for(const i of document.querySelectorAll("input[data-k]"))i.disabled=false};
+async function persist(k){
+const s=scores[k];if(mode!=="server"){saveLocal();return}
+try{const r=FB.ref(db,"nhl/scores/"+k);if(!s||(s[0]===""&&s[1]===""))await FB.remove(r);else await FB.set(r,{s,t:Date.now()})}
+catch(e){setStatus("⚠️ Tulosta ei voitu tallentaa. Yritä uudelleen.","err");scores=JSON.parse(JSON.stringify(server));render()}
+}
+document.addEventListener("change",e=>{const t=e.target;if(!t.dataset||!t.dataset.k)return;
+const s=(scores[t.dataset.k]||["",""]).slice();s[+t.dataset.side]=t.value===""?"":String(Math.max(0,Math.floor(+t.value)||0));
+scores[t.dataset.k]=s;render();persist(t.dataset.k)});
+document.addEventListener("focusout",e=>{if(e.target.dataset&&e.target.dataset.k)setTimeout(render,0)});
+$("copyBtn").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(JSON.stringify({teams,scores},null,2));$("msg").textContent="Kopioitu ✓"}catch(e){$("msg").textContent="Kopiointi ei onnistunut"}setTimeout(()=>$("msg").textContent="",3000)});
+function goLocal(){if(mode!=="connecting")return;mode="local";scores=loadLocal();render();enable();
+setStatus("⚠️ Palvelimeen ei saatu yhteyttä – tulokset tallentuvat vain tälle laitteelle.","warn");$("foot").textContent="Tulokset tallentuvat vain tämän selaimen muistiin."}
+const timer=setTimeout(goLocal,10000);render();
+const V="10.14.1";
+Promise.all([import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`)]).then(([app,dbm])=>{
+FB=dbm;db=dbm.getDatabase(app.initializeApp({databaseURL:"https://stiga2026-68b06-default-rtdb.firebaseio.com"}));
+dbm.onValue(dbm.ref(db,"nhl/scores"),snap=>{clearTimeout(timer);const n={},v=snap.val()||{};
+for(const k of Object.keys(v)){const s=v[k]&&v[k].s;if(Array.isArray(s))n[k]=[String(s[0]??""),String(s[1]??"")]}
+server=n;scores=JSON.parse(JSON.stringify(n));if(mode!=="server"){mode="server";enable()}
+setStatus("🟢 Yhdistetty – tulokset päivittyvät reaaliajassa kaikille.");render()},()=>{clearTimeout(timer);goLocal()});
+dbm.onValue(dbm.ref(db,".info/connected"),c=>{if(mode==="server")setStatus(c.val()?"🟢 Yhdistetty – tulokset päivittyvät reaaliajassa kaikille.":"🟠 Yhteys katkesi – muutokset tallentuvat kun yhteys palaa.",c.val()?"":"warn")});
+}).catch(()=>{clearTimeout(timer);goLocal()});
+}
+</script></body></html>
