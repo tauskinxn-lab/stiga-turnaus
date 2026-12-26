@@ -17,6 +17,7 @@ h2{font-size:1.25rem;margin:0 0 12px}.sub{color:#5d6879;font-size:.92rem;margin:
 .match{display:grid;grid-template-columns:minmax(0,1fr) 48px 12px 48px minmax(0,1fr);gap:6px;align-items:center;padding:9px 0;border-top:1px solid #edf0f4}
 .match:first-of-type{border-top:0}.team{font-weight:600;font-size:.94rem}.team:last-child{text-align:right}
 .tie{display:none;margin:0 0 6px;font-size:.85rem;color:#b3261e;text-align:center}
+.round{margin:10px 0 2px;font-weight:700;font-size:.9rem;color:#0b2a4a}
 .num{font-size:.75rem;color:#8490a2;font-weight:500;display:block}
 input[type=number]{width:48px;padding:8px 3px;border:1px solid #cbd3df;border-radius:8px;text-align:center;font-size:16px;background:white;color:#172033}
 input:disabled{background:#f0f2f5;color:#99a2b0}.dash{text-align:center;color:#8490a2}
@@ -34,17 +35,17 @@ footer{text-align:center;color:#7a8494;font-size:.8rem;padding:10px}
 <header><h1>🏒 NHL 22 -turnaus</h1><p>2v2 · Kirjaa maalit – sarjataulukko ja finaali päivittyvät kaikille.</p><div id="status">Yhdistetään palvelimeen…</div></header>
 <section class="card"><h2>Joukkueet</h2><div class="teams" id="teams"></div>
 <p class="note">Heikki tulee Jaakon paikalle ensimmäisen ottelun jälkeen.</p></section>
-<section class="card"><h2>Alkusarja</h2><p class="sub">Kaikki kaikkia vastaan, 3 ottelua · voitto 2 p · ei tasapelejä</p><div id="matches"></div></section>
+<section class="card"><h2>Alkusarja</h2><p class="sub">Kaksi kierrosta kaikki kaikkia vastaan, 6 ottelua · voitto 2 p · ei tasapelejä</p><div id="matches"></div></section>
 <section class="card"><h2>Sarjataulukko</h2><p class="sub">Kaksi parasta finaaliin</p><div id="table"></div></section>
 <section class="card"><h2>🏆 Finaali</h2><p class="sub">Alkusarjan 1. vs 2.</p><div id="final"></div><div id="champion"></div></section>
-<section class="card"><h2>Säännöt</h2><p class="note">Voitto 2 pistettä, tappio 0. Tasapelejä ei ole: tasatilanne ratkaistaan jatkoajalla, ja kirjataan lopputulos jatkoajan jälkeen. Tasapisteissä ratkaisee maaliero, sitten tehdyt maalit, sitten keskinäinen ottelu.</p>
+<section class="card"><h2>Säännöt</h2><p class="note">Voitto 2 pistettä, tappio 0. Tasapelejä ei ole: tasatilanne ratkaistaan jatkoajalla, ja kirjataan lopputulos jatkoajan jälkeen. Tasapisteissä ratkaisee maaliero, sitten tehdyt maalit, sitten keskinäiset ottelut.</p>
 <button id="copyBtn">Kopioi tulokset (JSON)</button><span id="msg" aria-live="polite"></span></section>
 <footer id="foot">Tulokset tallentuvat palvelimelle ja näkyvät kaikille sivun avanneille.</footer>
 </div>
 <script type="module">
 {
 const teams=["Tauno + Juhis","Jere + Jaakko/Heikki","Janne + Antti"];
-const games=[["G_0",0,1,"Tauno + Juhis","Jaakko + Jere"],["G_2",0,2,"Tauno + Juhis","Janne + Antti"],["G_5",1,2,"Heikki + Jere","Janne + Antti"]];
+const games=[["G_0",0,1,"Tauno + Juhis","Jaakko + Jere"],["G_2",0,2,"Tauno + Juhis","Janne + Antti"],["G_5",1,2,"Heikki + Jere","Janne + Antti"],["G_6",1,0,"Heikki + Jere","Tauno + Juhis"],["G_7",2,0,"Janne + Antti","Tauno + Juhis"],["G_8",2,1,"Janne + Antti","Heikki + Jere"]];
 const pairings=games.map(g=>[g[1],g[2]]);
 const finalNames=["Tauno + Juhis","Heikki + Jere","Janne + Antti"];
 const $=id=>document.getElementById(id);
@@ -61,7 +62,7 @@ return `<div class="match"><span class="team" id="t_${k}_0">${num?`<span class="
 <input id="in_${k}_1" data-k="${k}" data-side="1" type="number" min="0" inputmode="numeric" disabled aria-label="${esc(label)}: vierasjoukkueen maalit">
 <span class="team" id="t_${k}_1">${esc(b)}</span></div><p class="tie" id="w_${k}">Tasapeli ei käy – kirjaa tulos jatkoajan jälkeen.</p>`;
 }
-$("matches").innerHTML=games.map((g,i)=>row(g[0],g[3],g[4],g[3]+" – "+g[4],"Ottelu "+(i+1))).join("");
+$("matches").innerHTML=games.map((g,i)=>(i===0?'<p class="round">Kierros 1</p>':i===3?'<p class="round">Kierros 2</p>':"")+row(g[0],g[3],g[4],g[3]+" – "+g[4],"Ottelu "+(i+1))).join("");
 $("final").innerHTML=row("F","1.","2.","Finaali");
 const filled=s=>s&&s[0]!==""&&s[1]!==""&&Number.isFinite(+s[0])&&Number.isFinite(+s[1]);
 const valid=s=>filled(s)&&+s[0]!==+s[1];
@@ -70,7 +71,7 @@ const rows=teams.map((name,i)=>({name,i,o:0,w:0,l:0,gf:0,ga:0,pts:0}));
 pairings.forEach((p,i)=>{const s=scores[games[i][0]];if(!valid(s))return;
 const a=rows[p[0]],b=rows[p[1]],x=+s[0],y=+s[1];a.o++;b.o++;a.gf+=x;a.ga+=y;b.gf+=y;b.ga+=x;
 if(x>y){a.w++;b.l++;a.pts+=2}else{b.w++;a.l++;b.pts+=2}});
-const h2h=(a,b)=>{const i=pairings.findIndex(p=>(p[0]===a.i&&p[1]===b.i)||(p[0]===b.i&&p[1]===a.i));const s=scores[games[i][0]];if(!valid(s))return 0;const [x,y]=pairings[i][0]===a.i?[+s[0],+s[1]]:[+s[1],+s[0]];return y-x};
+const h2h=(a,b)=>{let d=0;pairings.forEach((p,i)=>{const s=scores[games[i][0]];if(!valid(s))return;if(p[0]===a.i&&p[1]===b.i)d+=+s[1]-+s[0];else if(p[0]===b.i&&p[1]===a.i)d+=+s[0]-+s[1]});return d};
 return rows.sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||h2h(a,b));
 }
 function render(){
